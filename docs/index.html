@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Charger Verdict — EV Charger Judge for Landlords &amp; Homeowners</title>
+<meta name="description" content="Should you install a Level 2 EV charger, settle for Level 1, or skip it? Real kWh math, rent premium, panel-upgrade risk and NPV over your hold.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<meta name="theme-color" content="#07080A">
+<style>
+:root{
+  --bg:#07080A; --surface:#0E1013; --surface2:#111419; --text:#F5F3EC; --muted:#9A978C;
+  --accent:#E3C878; --accent2:#2A2E35; --line:#23262c; --bad:#d98a7a; --good:#a8c69a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:Georgia,'Times New Roman',serif;line-height:1.55;padding:0 20px 80px}
+.wrap{max-width:880px;margin:0 auto}
+header{text-align:center;padding:72px 0 40px}
+.eyebrow{letter-spacing:.42em;text-transform:uppercase;font-size:11px;color:var(--muted)}
+h1{font-size:clamp(44px,9vw,84px);font-weight:400;line-height:1.02;margin:18px 0 14px}
+h1 em{color:var(--accent);font-style:italic}
+.sub{color:var(--muted);font-size:17px;max-width:620px;margin:0 auto;font-style:italic}
+section{margin-top:56px}
+h2{font-size:13px;letter-spacing:.34em;text-transform:uppercase;color:var(--accent);margin-bottom:20px;font-weight:400}
+.card{background:var(--surface);border:1px solid var(--line);padding:28px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+input[type=number],input[type=text]{width:100%;background:var(--surface2);border:1px solid var(--line);color:var(--text);padding:11px 12px;font-family:inherit;font-size:17px}
+input:focus{outline:1px solid var(--accent)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px;text-transform:none;letter-spacing:0;color:var(--text)}
+.check input{margin-top:5px;accent-color:var(--accent)}
+.presets{display:flex;flex-wrap:wrap;gap:10px}
+button{background:transparent;border:1px solid var(--accent);color:var(--accent);padding:11px 20px;font-family:inherit;font-size:13px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
+button:hover{background:var(--accent);color:#0a0a08}
+button.primary{background:var(--accent);color:#0a0a08}
+button.primary:hover{background:#f0d68e}
+.verdict{text-align:center;padding:56px 28px}
+.seal{display:inline-block;border:2px solid var(--accent);border-radius:50%;width:172px;height:172px;line-height:1.25;padding-top:52px;color:var(--accent);font-size:19px;letter-spacing:.12em;text-transform:uppercase;transform:rotate(-6deg)}
+.verdict .big{font-size:clamp(34px,7vw,58px);margin:26px 0 6px}
+.verdict .why{color:var(--muted);max-width:560px;margin:10px auto 0;font-style:italic}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+.stat{background:var(--surface);border:1px solid var(--line);padding:22px;text-align:center}
+.stat .n{font-size:30px;color:var(--accent)}
+.stat .l{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:400;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+tr.win td{color:var(--accent)}
+.bar{display:flex;height:26px;border:1px solid var(--line);overflow:hidden;margin:8px 0 4px}
+.bar div{height:100%}
+.barlab{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.note{color:var(--muted);font-size:14px;font-style:italic}
+.saved-item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.saved-item button{padding:5px 12px;font-size:11px}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:70px;font-style:italic}
+textarea{width:100%;background:var(--surface2);border:1px solid var(--line);color:var(--text);padding:12px;font-family:inherit;font-size:14px;min-height:130px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">The Bull Brew · Daily Tool</div>
+  <h1>The Charger <em>Verdict</em></h1>
+  <p class="sub">A Level 2 charger is a four-figure bet dressed up as an amenity. This judge prices all three roads — Level 2, Level 1, and nothing — on the charging value actually captured, the rent premium actually collected, and the panel upgrade nobody puts in the brochure.</p>
+</header>
+
+<section>
+  <h2>Start From a Life You Recognise</h2>
+  <div class="presets">
+    <button data-preset="landlord">The Landlord</button>
+    <button data-preset="commuter">The Commuter</button>
+    <button data-preset="panel">The Panel Problem</button>
+    <button data-preset="light">The Light Driver</button>
+  </div>
+</section>
+
+<section>
+  <h2>The Charging Life</h2>
+  <div class="card"><div class="grid">
+    <div><label>Charging use (kWh / month)</label><input type="number" id="kwh" value="300" min="0"></div>
+    <div><label>Home electricity ($ / kWh)</label><input type="number" id="homeRate" value="0.17" step="0.01" min="0"></div>
+    <div><label>Public charging price ($ / kWh)</label><input type="number" id="pubRate" value="0.45" step="0.01" min="0"></div>
+    <div><label>Rent premium a charger commands ($ / mo)</label><input type="number" id="premium" value="75" min="0"></div>
+    <div><label>Years you will hold the property</label><input type="number" id="hold" value="7" min="1" max="30"></div>
+    <div><label>Discount rate (%)</label><input type="number" id="disc" value="5" step="0.5" min="0"></div>
+    <div><label>Resale lift from a Level 2 charger ($)</label><input type="number" id="resale" value="2500" min="0"></div>
+  </div></div>
+</section>
+
+<section>
+  <h2>The Level 2 Bill</h2>
+  <div class="card"><div class="grid">
+    <div><label>Charger hardware ($)</label><input type="number" id="hardware" value="600" min="0"></div>
+    <div><label>Electrician install ($)</label><input type="number" id="install" value="1200" min="0"></div>
+    <div><label>Panel upgrade, if needed ($)</label><input type="number" id="panel" value="1800" min="0"></div>
+    <div><label>Network / app fees ($ / yr)</label><input type="number" id="network" value="120" min="0"></div>
+    <div><label>Maintenance ($ / yr)</label><input type="number" id="maint" value="50" min="0"></div>
+    <div><label>Level 1 outlet cost ($)</label><input type="number" id="l1cost" value="250" min="0"></div>
+  </div>
+  <div style="margin-top:18px">
+    <label class="check"><input type="checkbox" id="panelChecked" checked> An electrician has actually looked at my panel — the upgrade figure above is real, not a guess.</label>
+  </div></div>
+</section>
+
+<section>
+  <div class="card verdict">
+    <div class="seal" id="seal">—</div>
+    <div class="big" id="headline">—</div>
+    <p class="why" id="why">—</p>
+  </div>
+</section>
+
+<section>
+  <h2>The Numbers That Decided It</h2>
+  <div class="stats">
+    <div class="stat"><div class="n" id="sL2">—</div><div class="l">Level 2 NPV</div></div>
+    <div class="stat"><div class="n" id="sL1">—</div><div class="l">Level 1 NPV</div></div>
+    <div class="stat"><div class="n" id="sBE">—</div><div class="l">Level 2 break-even</div></div>
+    <div class="stat"><div class="n" id="sBEPrem">—</div><div class="l">Break-even rent premium</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Three Roads, One Ledger</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>Road</th><th>Upfront</th><th>Net value / yr</th><th>NPV over hold</th></tr></thead>
+      <tbody id="roads"></tbody>
+    </table>
+    <p class="note" style="margin-top:14px">Level 1 is credited honestly: a slow overnight trickle captures about 45% of the charging value and about a quarter of the rent premium — it cannot refill a big battery by morning, and tenants know it. Level 2 captures the full spread between public charging and your home rate, plus the full premium.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Where the Level 2 Money Goes</h2>
+  <div class="card">
+    <div class="barlab"><span>Charging value captured</span><span id="bValLab"></span></div>
+    <div class="bar"><div id="bVal" style="background:var(--accent)"></div></div>
+    <div class="barlab"><span>Rent premium</span><span id="bPremLab"></span></div>
+    <div class="bar"><div id="bPrem" style="background:#8a7a48"></div></div>
+    <div class="barlab"><span>Fees &amp; maintenance drag</span><span id="bDragLab"></span></div>
+    <div class="bar"><div id="bDrag" style="background:var(--accent2)"></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>If Usage Changes — Level 2 NPV</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>kWh / month</th><th>Net value / yr</th><th>NPV</th></tr></thead>
+      <tbody id="sens"></tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>The Method</h2>
+  <div class="card">
+    <p>Every road spends or saves the same electricity — the only honest difference is the <strong>spread</strong>: what a public charger charges per kWh minus what your meter charges you. Multiply that spread by the kWh actually pushed through the wall, add the rent premium a wired garage genuinely commands, subtract the network fees and maintenance the sales pitch forgets, and discount it all over your hold. The panel upgrade is priced up front, in full, because that is when you pay it.</p>
+    <p style="margin-top:12px">Two rules before you sign anything. First: if nobody has opened your panel, the upgrade number is fiction — get the electrician's eyes on it before the math means anything. Second: a charger is an amenity, not an investment, until the premium is in a signed lease or the spread is in your own fuel bill. Hope is not a line item.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Keep This Case</h2>
+  <div class="card">
+    <div class="grid">
+      <div><label>Case name</label><input type="text" id="caseName" placeholder="e.g. Farrell Ave garage"></div>
+      <div style="display:flex;align-items:flex-end;gap:10px">
+        <button class="primary" id="saveBtn">Save case</button>
+        <button id="copyBtn">Copy summary</button>
+      </div>
+    </div>
+    <div id="saved" style="margin-top:16px"></div>
+    <textarea id="summary" readonly style="margin-top:16px"></textarea>
+  </div>
+</section>
+
+<footer>The Charger Verdict · A Bull Brew daily tool · Everything runs on your device — no data leaves this page.</footer>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const num=id=>{const v=parseFloat($(id).value);return isNaN(v)?0:v;};
+const money=v=>{const s=v<0?"−":"";return s+"$"+Math.abs(Math.round(v)).toLocaleString("en-US");};
+function annuity(rate,years){ if(rate<=0) return years; return (1-Math.pow(1+rate,-years))/rate; }
+function calc(kwhOverride){
+  const kwh = kwhOverride!==undefined? kwhOverride : num("kwh");
+  const spread = Math.max(0, num("pubRate")-num("homeRate"));
+  const premium = num("premium"), hold = Math.max(1,num("hold")), disc = num("disc")/100;
+  const af = annuity(disc,hold), df = Math.pow(1+disc,-hold);
+  const chargeValue = kwh*12*spread;
+  const l2Up = num("hardware")+num("install")+num("panel");
+  const l2Annual = chargeValue + premium*12 - num("network") - num("maint");
+  const l2npv = -l2Up + l2Annual*af + num("resale")*df;
+  const l1Annual = chargeValue*0.45 + premium*12*0.25 - 20;
+  const l1npv = -num("l1cost") + l1Annual*af + num("resale")*0.4*df;
+  return {kwh,spread,chargeValue,premium,hold,l2Up,l2Annual,l2npv,l1Annual,l1npv,af,df};
+}
+function breakevenPremium(c){
+  // premium p where L2 NPV = 0: -up + (chargeValue + 12p - fees)*af + resale*df = 0
+  const fees = num("network")+num("maint");
+  const p = ((c.l2Up - num("resale")*c.df)/c.af - c.chargeValue + fees)/12;
+  return p;
+}
+let last=null;
+function render(){
+  const c=calc(); last=c;
+  const roads=[
+    {name:"Level 2 — install it",up:c.l2Up,ann:c.l2Annual,npv:c.l2npv},
+    {name:"Level 1 — trickle & wait",up:num("l1cost"),ann:c.l1Annual,npv:c.l1npv},
+    {name:"Nothing — keep the cash",up:0,ann:0,npv:0}
+  ];
+  const best=roads.reduce((a,b)=>b.npv>a.npv?b:a,roads[0]);
+  let seal,head,why;
+  const bePrem=breakevenPremium(c);
+  const beMonths = c.l2Annual>0 ? Math.ceil(c.l2Up/(c.l2Annual/12)) : Infinity;
+  if(!($("panelChecked").checked) && num("panel")>0){
+    seal="Verify the panel"; head="The panel decides this one.";
+    why="You have a "+money(num("panel"))+" panel upgrade in the numbers that nobody has verified. Until an electrician opens that box, every figure below is a guess wearing a suit.";
+  } else if(best.npv<=0){
+    seal="Skip it"; head="No road pays. Keep the cash.";
+    why="At "+c.kwh+" kWh a month the spread and the premium never repay the install inside "+c.hold+" years. Charge at work, charge in public, revisit when usage doubles.";
+  } else if(best.name.indexOf("Level 1")===0){
+    seal="Level 1 is enough"; head="The trickle wins — for now.";
+    why="Level 1 nets "+money(c.l1npv)+" against Level 2's "+money(c.l2npv)+". At this usage the big install is buying speed nobody here needs yet.";
+  } else if(Math.abs(c.l2npv-Math.max(c.l1npv,0))<500){
+    seal="Close call"; head="A coin flip with a permit fee.";
+    why="Level 2 leads by only "+money(c.l2npv-Math.max(c.l1npv,0))+" over the hold. Decide it on the tenant, the car, and the panel — not the spreadsheet.";
+  } else {
+    seal="Install Level 2"; head="Wire the garage. It pays.";
+    why="Level 2 nets "+money(c.l2npv)+" over "+c.hold+" years — "+money(c.chargeValue)+" a year of captured charging spread plus "+money(c.premium*12)+" of premium, against "+money(c.l2Up)+" up front.";
+  }
+  $("seal").textContent=seal; $("headline").textContent=head; $("why").textContent=why;
+  $("sL2").textContent=money(c.l2npv); $("sL1").textContent=money(c.l1npv);
+  $("sBE").textContent= beMonths===Infinity ? "Never" : beMonths+" mo";
+  $("sBEPrem").textContent= bePrem<=0 ? "$0 — pays anyway" : money(bePrem)+"/mo";
+  $("roads").innerHTML=roads.map(r=>'<tr class="'+(r===best&&r.npv>0?'win':'')+'"><td>'+r.name+'</td><td>'+money(r.up)+'</td><td>'+money(r.ann)+'</td><td>'+money(r.npv)+'</td></tr>').join("");
+  const tot=Math.max(1,c.chargeValue+c.premium*12+(num("network")+num("maint")));
+  $("bVal").style.width=(c.chargeValue/tot*100)+"%"; $("bValLab").textContent=money(c.chargeValue)+" / yr";
+  $("bPrem").style.width=(c.premium*12/tot*100)+"%"; $("bPremLab").textContent=money(c.premium*12)+" / yr";
+  $("bDrag").style.width=((num("network")+num("maint"))/tot*100)+"%"; $("bDragLab").textContent=money(num("network")+num("maint"))+" / yr";
+  const rows=[100,200,300,450,600,800].map(k=>{const s=calc(k);return '<tr class="'+(k===c.kwh?'win':'')+'"><td>'+k+'</td><td>'+money(s.l2Annual)+'</td><td>'+money(s.l2npv)+'</td></tr>';}).join("");
+  $("sens").innerHTML=rows;
+  $("summary").value="THE CHARGER VERDICT — "+seal.toUpperCase()+"\n"+
+    "Usage "+c.kwh+" kWh/mo · spread "+money(c.spread)+"/kWh · premium "+money(c.premium)+"/mo · hold "+c.hold+" yrs\n"+
+    "Level 2: "+money(c.l2Up)+" upfront, "+money(c.l2Annual)+"/yr net, NPV "+money(c.l2npv)+"\n"+
+    "Level 1: "+money(num("l1cost"))+" upfront, "+money(c.l1Annual)+"/yr net, NPV "+money(c.l1npv)+"\n"+
+    "Break-even premium: "+(bePrem<=0?"$0":money(bePrem)+"/mo")+" · Level 2 pays back in "+(beMonths===Infinity?"never":beMonths+" months");
+}
+const PRESETS={
+  landlord:{kwh:300,homeRate:0.17,pubRate:0.45,premium:75,hold:7,disc:5,resale:2500,hardware:600,install:1200,panel:1800,network:120,maint:50,l1cost:250,panelChecked:true},
+  commuter:{kwh:450,homeRate:0.16,pubRate:0.48,premium:0,hold:10,disc:5,resale:3000,hardware:650,install:900,panel:0,network:0,maint:40,l1cost:200,panelChecked:true},
+  panel:{kwh:350,homeRate:0.19,pubRate:0.45,premium:60,hold:7,disc:5,resale:2000,hardware:600,install:1400,panel:3200,network:120,maint:50,l1cost:250,panelChecked:false},
+  light:{kwh:110,homeRate:0.18,pubRate:0.42,premium:25,hold:5,disc:5,resale:1200,hardware:550,install:1100,panel:1500,network:120,maint:50,l1cost:250,panelChecked:true}
+};
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
+  const p=PRESETS[b.dataset.preset]; if(!p) return;
+  Object.keys(p).forEach(k=>{ if(k==="panelChecked"){$("panelChecked").checked=p[k];} else if($(k)) $(k).value=p[k]; });
+  render();
+}));
+document.querySelectorAll("input").forEach(i=>i.addEventListener("input",render));
+function loadSaved(){
+  let arr=[]; try{arr=JSON.parse(localStorage.getItem("chargerVerdictCases")||"[]");}catch(e){arr=[];}
+  $("saved").innerHTML=arr.map((s,i)=>'<div class="saved-item"><span>'+s.name+' — '+s.seal+' · L2 NPV '+s.npv+'</span><button data-load="'+i+'">Load</button></div>').join("")||'<p class="note">No saved cases yet.</p>';
+  document.querySelectorAll("[data-load]").forEach(b=>b.addEventListener("click",()=>{
+    const s=arr[parseInt(b.dataset.load,10)]; if(!s) return;
+    Object.keys(s.data).forEach(k=>{ if(k==="panelChecked"){$("panelChecked").checked=s.data[k];} else if($(k)) $(k).value=s.data[k]; });
+    render();
+  }));
+}
+$("saveBtn").addEventListener("click",()=>{
+  const ids=["kwh","homeRate","pubRate","premium","hold","disc","resale","hardware","install","panel","network","maint","l1cost"];
+  const data={}; ids.forEach(k=>data[k]=num(k)); data.panelChecked=$("panelChecked").checked;
+  let arr=[]; try{arr=JSON.parse(localStorage.getItem("chargerVerdictCases")||"[]");}catch(e){arr=[];}
+  arr.push({name:$("caseName").value||"Untitled case",seal:$("seal").textContent,npv:money(last?last.l2npv:0),data});
+  localStorage.setItem("chargerVerdictCases",JSON.stringify(arr)); loadSaved();
+});
+$("copyBtn").addEventListener("click",()=>{ $("summary").select(); if(navigator.clipboard){navigator.clipboard.writeText($("summary").value);} else {document.execCommand("copy");} });
+render(); loadSaved();
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+</script>
+</body>
+</html>
